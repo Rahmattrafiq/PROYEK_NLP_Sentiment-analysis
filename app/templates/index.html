@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -9,9 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -371,7 +368,10 @@
         .prob-row .fill {
             display: block;
             height: 100%;
+            width: 0;
             background: var(--bar, #7255e8);
+            border-radius: 8px;
+            transition: width .4s ease;
         }
 
         .prob-row .score {
@@ -772,7 +772,7 @@
                                     <span class="track">
                                         <span
                                             class="fill"
-                                            style="width:{{ (p*100)|round(1) }}%"
+                                            data-width="{{ (p*100)|round(1) }}"
                                         ></span>
                                     </span>
 
@@ -1004,6 +1004,14 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     // ===================================
+    // LEBAR BAR PERSENTASE HASIL PREDIKSI
+    // ===================================
+
+    document.querySelectorAll('.fill[data-width]').forEach(function (element) {
+        element.style.width = element.dataset.width + '%';
+    });
+
+    // ===================================
     // TOMBOL HAPUS ULASAN
     // ===================================
 
@@ -1011,33 +1019,32 @@ document.addEventListener('DOMContentLoaded', function () {
     const kolomUlasan = document.getElementById('u');
     const hasilPrediksi = document.querySelector('.result-box');
 
-    tombolHapus.addEventListener('click', function () {
+    if (tombolHapus && kolomUlasan && hasilPrediksi) {
 
-        // Kosongkan kolom teks
-        kolomUlasan.value = '';
+        tombolHapus.addEventListener('click', function () {
 
-        // Kembalikan panel hasil prediksi
-        hasilPrediksi.innerHTML = `
-            <div class="result-title">
-                HASIL PREDIKSI
-            </div>
+            kolomUlasan.value = '';
 
-            <div class="result-empty">
-                Hasil prediksi emosi akan tampil di sini
-                setelah kamu memasukkan ulasan.
-            </div>
-        `;
+            hasilPrediksi.innerHTML = `
+                <div class="result-title">
+                    HASIL PREDIKSI
+                </div>
 
-        // Hapus pesan error
-        document.querySelectorAll('.error').forEach(function (error) {
-            error.remove();
+                <div class="result-empty">
+                    Hasil prediksi emosi akan tampil di sini
+                    setelah kamu memasukkan ulasan.
+                </div>
+            `;
+
+            document.querySelectorAll('.error').forEach(function (error) {
+                error.remove();
+            });
+
+            kolomUlasan.focus();
+
         });
 
-        // Fokus ke kolom ulasan
-        kolomUlasan.focus();
-
-    });
-
+    }
 
     // ===================================
     // UPLOAD FILE CSV
@@ -1048,58 +1055,58 @@ document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('fcsv');
     const choose = document.getElementById('choose-file');
 
-    choose.addEventListener('click', function () {
-        fileInput.click();
-    });
+    if (fileInput && drop && form && choose) {
 
-    fileInput.addEventListener('change', function () {
-
-        if (fileInput.files.length > 0) {
-            form.submit();
-        }
-
-    });
-
-
-    // ===================================
-    // DRAG AND DROP CSV
-    // ===================================
-
-    ['dragenter', 'dragover'].forEach(function (eventName) {
-
-        drop.addEventListener(eventName, function (event) {
-
-            event.preventDefault();
-            drop.classList.add('tarik');
-
+        choose.addEventListener('click', function () {
+            fileInput.click();
         });
 
-    });
-
-    ['dragleave', 'drop'].forEach(function (eventName) {
-
-        drop.addEventListener(eventName, function () {
-            drop.classList.remove('tarik');
-        });
-
-    });
-
-    drop.addEventListener('drop', function (event) {
-
-        event.preventDefault();
-
-        if (event.dataTransfer.files.length > 0) {
-
-            fileInput.files = event.dataTransfer.files;
+        fileInput.addEventListener('change', function () {
 
             if (fileInput.files.length > 0) {
                 form.submit();
             }
 
-        }
+        });
 
-    });
+        // ===================================
+        // DRAG AND DROP CSV
+        // ===================================
 
+        ['dragenter', 'dragover'].forEach(function (eventName) {
+
+            drop.addEventListener(eventName, function (event) {
+                event.preventDefault();
+                drop.classList.add('tarik');
+            });
+
+        });
+
+        ['dragleave', 'drop'].forEach(function (eventName) {
+
+            drop.addEventListener(eventName, function () {
+                drop.classList.remove('tarik');
+            });
+
+        });
+
+        drop.addEventListener('drop', function (event) {
+
+            event.preventDefault();
+
+            if (event.dataTransfer.files.length > 0) {
+
+                fileInput.files = event.dataTransfer.files;
+
+                if (fileInput.files.length > 0) {
+                    form.submit();
+                }
+
+            }
+
+        });
+
+    }
 
     // ===================================
     // NAVIGASI AKTIF
