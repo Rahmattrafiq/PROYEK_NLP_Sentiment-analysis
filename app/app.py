@@ -1,16 +1,35 @@
 import io, json, sys
 from pathlib import Path
-import joblib, pandas as pd
+import joblib, numpy as np, pandas as pd
 from flask import Flask, render_template, request, send_file
 
 AKAR = Path(__file__).resolve().parent.parent
 sys.path.append(str(AKAR))
 import preprocess
 
-paket = joblib.load(AKAR / "model" / "final.joblib")
-info = json.loads((AKAR / "model" / "info.json").read_text())
+MODEL_DIR = AKAR / "model"   # berisi final.joblib dan info.json (model P3)
+paket = joblib.load(MODEL_DIR / "final.joblib")
+info = json.loads((MODEL_DIR / "info.json").read_text())
 app = Flask(__name__)
 csv_terakhir = ""
+
+def prediksi_aturan(paket, teks):
+    """A: label dari SVM langsung (dipakai). Skor keyakinan dari probabilitas terkalibrasi."""
+    kal = paket["kalibrasi"]; kelas = kal.classes_
+    prob = kal.predict_proba(teks)
+    if paket["aturan"] == "A":
+        label = np.asarray(paket["svm"].predict(teks))
+    elif paket["aturan"] == "B":
+        label = kelas[prob.argmax(axis=1)]
+    else:
+        label = kelas[(prob / paket["prior"]).argmax(axis=1)]
+    return label, prob, kelas
+
+CSS = {"Senang/Suka": "pos", "Sedih/Takut": "neg", "Marah": "mrh"}
+
+@app.template_filter("css")
+def css(nama):
+    return CSS.get(nama, "lain")
 
 @app.template_filter("koma")
 def koma(x, n=2):
@@ -18,9 +37,13 @@ def koma(x, n=2):
 
 def prediksi(daftar):
     fungsi = getattr(preprocess, paket["pra"])
-    prob = paket["model"].predict_proba([fungsi(t) for t in daftar])
-    kelas = paket["model"].classes_
-    return [sorted(zip(kelas, map(float, p)), key=lambda x: -x[1]) for p in prob]
+    label, prob, kelas = prediksi_aturan(paket, [fungsi(t) for t in daftar])
+    hasil = []
+    for l, p in zip(label, prob):
+        skor = dict(zip(kelas, map(float, p)))
+        lain = sorted(((k, v) for k, v in skor.items() if k != l), key=lambda x: -x[1])
+        hasil.append([(l, skor[l])] + lain)   # label terpilih selalu di urutan pertama
+    return hasil
 
 KOSONG = dict(teks="", tunggal=None, tabel=[], nama_berkas="")
 state = dict(KOSONG)

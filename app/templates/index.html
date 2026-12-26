@@ -209,7 +209,7 @@
 
         .prediction-layout {
             display: grid;
-            grid-template-columns: 1fr 170px;
+            grid-template-columns: 1fr 200px;
             gap: 15px;
         }
 
@@ -320,34 +320,24 @@
             font-size: 10px;
         }
 
-        .emotion-Happy {
+        .emotion-pos {
             --emotion: #a56b00;
             --bar: #eeb83f;
         }
 
-        .emotion-Love {
-            --emotion: #c12b70;
-            --bar: #e95b9d;
-        }
-
-        .emotion-Anger {
-            --emotion: #c13b37;
-            --bar: #ed625e;
-        }
-
-        .emotion-Fear {
-            --emotion: #7450c9;
-            --bar: #9677ed;
-        }
-
-        .emotion-Sadness {
+        .emotion-neg {
             --emotion: #2872c5;
             --bar: #5798e9;
         }
 
+        .emotion-mrh {
+            --emotion: #c13b37;
+            --bar: #ed625e;
+        }
+
         .prob-row {
             display: grid;
-            grid-template-columns: 48px 1fr 34px;
+            grid-template-columns: 64px 1fr 34px;
             gap: 6px;
             align-items: center;
             margin: 6px 0;
@@ -613,19 +603,19 @@
 <body>
 
 {% set arti = {
-    'Happy':'Senang',
-    'Love':'Suka',
-    'Anger':'Marah',
-    'Fear':'Takut',
-    'Sadness':'Sedih'
+    'Senang/Suka':'Senang atau suka',
+    'Sedih/Takut':'Sedih atau Kecewa',
+    'Marah':'Marah'
+} %}
+
+{% set nama = {
+    'Sedih/Takut':'Sedih/Kecewa'
 } %}
 
 {% set wajah = {
-    'Happy':'😊',
-    'Love':'💗',
-    'Anger':'😠',
-    'Fear':'😨',
-    'Sadness':'😢'
+    'Senang/Suka':'😊',
+    'Sedih/Takut':'😟',
+    'Marah':'😠'
 } %}
 
 <div class="sidebar">
@@ -682,8 +672,6 @@
 
         <div class="work-grid">
 
-            <!-- PREDIKSI SATU ULASAN -->
-
             <section class="card" id="tunggal">
 
                 <div class="card-head">
@@ -736,8 +724,6 @@
 
                     </div>
 
-                    <!-- HASIL PREDIKSI -->
-
                     <div class="result-box" aria-live="polite">
 
                         <div class="result-title">
@@ -748,7 +734,7 @@
 
                             {% set top = tunggal[0] %}
 
-                            <div class="result-top emotion-{{ top[0] }}">
+                            <div class="result-top emotion-{{ top[0]|css }}">
                                 <span class="face">
                                     {{ wajah.get(top[0], '💬') }}
                                 </span>
@@ -758,16 +744,16 @@
                                 </span>
 
                                 <small>
-                                    {{ top[0] }} · keyakinan
+                                    {{ nama.get(top[0], top[0]) }} · keyakinan
                                     {{ (top[1]*100)|koma(1) }}%
                                 </small>
                             </div>
 
                             {% for k,p in tunggal %}
 
-                                <div class="prob-row emotion-{{ k }}">
+                                <div class="prob-row emotion-{{ k|css }}">
 
-                                    <span class="name">{{ k }}</span>
+                                    <span class="name">{{ nama.get(k, k) }}</span>
 
                                     <span class="track">
                                         <span
@@ -797,8 +783,6 @@
                 </div>
 
             </section>
-
-            <!-- UPLOAD CSV -->
 
             <section class="card" id="csv">
 
@@ -878,8 +862,6 @@
 
         </div>
 
-        <!-- HASIL CSV -->
-
         {% if tabel %}
 
         <section class="card section-card">
@@ -921,7 +903,7 @@
                             <td>{{ t }}</td>
 
                             <td>
-                                <span class="chip emotion-{{ e }}">
+                                <span class="chip emotion-{{ e|css }}">
                                     {{ arti.get(e,e) }}
                                 </span>
                             </td>
@@ -943,8 +925,6 @@
         </section>
 
         {% endif %}
-
-        <!-- INFORMASI MODEL -->
 
         <section class="card section-card" id="model">
 
@@ -997,23 +977,13 @@
 
 </main>
 
-<!-- JAVASCRIPT -->
-
 <script>
 
 document.addEventListener('DOMContentLoaded', function () {
 
-    // ===================================
-    // LEBAR BAR PERSENTASE HASIL PREDIKSI
-    // ===================================
-
     document.querySelectorAll('.fill[data-width]').forEach(function (element) {
         element.style.width = element.dataset.width + '%';
     });
-
-    // ===================================
-    // TOMBOL HAPUS ULASAN
-    // ===================================
 
     const tombolHapus = document.getElementById('hapus-ulasan');
     const kolomUlasan = document.getElementById('u');
@@ -1046,10 +1016,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-    // ===================================
-    // UPLOAD FILE CSV
-    // ===================================
-
     const fileInput = document.getElementById('berkas');
     const drop = document.getElementById('drop');
     const form = document.getElementById('fcsv');
@@ -1068,10 +1034,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
         });
-
-        // ===================================
-        // DRAG AND DROP CSV
-        // ===================================
 
         ['dragenter', 'dragover'].forEach(function (eventName) {
 
@@ -1107,10 +1069,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
     }
-
-    // ===================================
-    // NAVIGASI AKTIF
-    // ===================================
 
     const links = document.querySelectorAll('.side-nav a');
 
