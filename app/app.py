@@ -17,6 +17,7 @@ info = json.loads((MODEL_DIR / "info.json").read_text())
 
 app = Flask(__name__)
 csv_terakhir = ""
+nama_berkas_terakhir = ""
 
 CSS = {
     "Senang/Suka": "pos",
@@ -28,6 +29,12 @@ EMOSI_META = {
     "Senang/Suka": ("😊", "Senang / Suka", "pos"),
     "Sedih/Takut": ("😞", "Sedih / Kecewa", "neg"),
     "Marah": ("😠", "Marah", "mrh"),
+}
+
+LABEL_TAMPIL = {
+    "Senang/Suka": "Senang / Suka",
+    "Sedih/Takut": "Sedih / Kecewa",
+    "Marah": "Marah",
 }
 
 
@@ -133,9 +140,27 @@ def bangun_ringkasan_grafik(tunggal, tabel, nama_berkas=""):
     }
 
 
+def bangun_csv_hasil(tabel, nama_berkas=""):
+    baris = []
+    for idx, (teks_baris, emosi_baris, skor_baris) in enumerate(tabel, start=1):
+        skor_float = float(skor_baris)
+        baris.append(
+            {
+                "no": idx,
+                "berkas_sumber": nama_berkas,
+                "ulasan": teks_baris,
+                "emosi": emosi_baris,
+                "label_emosi": LABEL_TAMPIL.get(emosi_baris, emosi_baris),
+                "skor": round(skor_float, 6),
+                "skor_persen": f"{skor_float * 100:.1f}%",
+            }
+        )
+    return pd.DataFrame(baris).to_csv(index=False)
+
+
 @app.route("/", methods=["GET", "POST"])
 def beranda():
-    global csv_terakhir
+    global csv_terakhir, nama_berkas_terakhir
     galat = ""
     tab = "tunggal"
     teks = ""
@@ -145,9 +170,11 @@ def beranda():
 
     if request.method == "GET":
         csv_terakhir = ""
+        nama_berkas_terakhir = ""
     elif request.form.get("aksi") == "csv":
         tab = "csv"
         csv_terakhir = ""
+        nama_berkas_terakhir = ""
         berkas = request.files.get("berkas")
         if not berkas or not berkas.filename:
             galat = "Pilih berkas CSV terlebih dahulu."
@@ -167,9 +194,8 @@ def beranda():
                     hasil = prediksi(daftar)
                     tabel = [(t, p[0][0], p[0][1]) for t, p in zip(daftar, hasil)]
                     nama_berkas = berkas.filename
-                    csv_terakhir = pd.DataFrame(
-                        tabel, columns=["ulasan", "emosi", "skor"]
-                    ).to_csv(index=False)
+                    nama_berkas_terakhir = nama_berkas
+                    csv_terakhir = bangun_csv_hasil(tabel, nama_berkas)
     else:
         tab = "tunggal"
         teks = request.form.get("ulasan", "").strip()
@@ -197,8 +223,9 @@ def beranda():
 
 @app.post("/bersihkan-csv")
 def bersihkan_csv():
-    global csv_terakhir
+    global csv_terakhir, nama_berkas_terakhir
     csv_terakhir = ""
+    nama_berkas_terakhir = ""
     return jsonify({"ok": True})
 
 
@@ -206,11 +233,13 @@ def bersihkan_csv():
 def unduh():
     if not csv_terakhir:
         return ("Belum ada hasil CSV untuk diunduh.", 404)
+    stem = Path(nama_berkas_terakhir).stem if nama_berkas_terakhir else "hasil"
+    nama_unduh = f"hasil_{stem}.csv" if stem != "hasil" else "hasil.csv"
     return send_file(
-        io.BytesIO(csv_terakhir.encode("utf-8")),
-        mimetype="text/csv",
+        io.BytesIO(csv_terakhir.encode("utf-8-sig")),
+        mimetype="text/csv; charset=utf-8",
         as_attachment=True,
-        download_name="hasil.csv",
+        download_name=nama_unduh,
     )
 
 
