@@ -88,8 +88,14 @@ def beranda():
 
 @app.route("/unduh")
 def unduh():
-    return send_file(io.BytesIO(csv_terakhir.encode("utf-8")), mimetype="text/csv",
-                     as_attachment=True, download_name="hasil.csv")
+    if not csv_terakhir:
+        return ("Belum ada hasil CSV untuk diunduh.", 404)
+    return send_file(
+        io.BytesIO(csv_terakhir.encode("utf-8")),
+        mimetype="text/csv",
+        as_attachment=True,
+        download_name="hasil.csv",
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
