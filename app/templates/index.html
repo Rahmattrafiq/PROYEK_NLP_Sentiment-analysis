@@ -416,7 +416,10 @@
                             <h2>Hasil Prediksi Batch</h2>
                             <p>{{ nama_berkas }} · {{ total_csv }} ulasan berhasil diklasifikasikan</p>
                         </div>
-                        <a class="btn btn-secondary" href="/unduh" id="download-csv">Unduh hasil.csv</a>
+                        <div class="action-row" style="margin-top: 0;">
+                            <a class="btn btn-secondary" href="/unduh" id="download-csv">Unduh hasil.csv</a>
+                            <button type="button" class="btn btn-secondary" id="clear-csv-result">Bersihkan Hasil Prediksi</button>
+                        </div>
                     </div>
 
                     <div class="batch-stack" aria-hidden="true">

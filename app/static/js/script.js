@@ -8,7 +8,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Toast
     const toastRegion = document.getElementById('toast-region');
     function showToast(message, variant = 'info', duration = 3000) {
         if (!toastRegion || !message) return;
@@ -24,9 +23,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }, duration);
     }
 
-    // Count-up
+    function normalizeEmotion(raw) {
+        const val = (raw || '').trim();
+        if (val === 'Senang/Suka' || val === 'Senang') return 'Senang/Suka';
+        if (val === 'Marah') return 'Marah';
+        return 'Sedih/Takut';
+    }
+
+    function emotionClass(label) {
+        const norm = normalizeEmotion(label);
+        if (norm === 'Senang/Suka') return 'emotion-pos';
+        if (norm === 'Marah') return 'emotion-mrh';
+        return 'emotion-neg';
+    }
+
     function animateCount(el) {
-        const target = parseFloat(el.dataset.countTarget || '');
+        const target = parseFloat((el.dataset.countTarget || '').replace(',', '.'));
         if (Number.isNaN(target)) return;
         const decimals = parseInt(el.dataset.decimals || '0', 10);
         const suffix = el.dataset.suffix || '';
@@ -50,26 +62,101 @@ document.addEventListener('DOMContentLoaded', () => {
         animateCount(el);
     });
 
-    // Bar stack & probabilitas prediksi teks
     requestAnimationFrame(() => {
         document.querySelectorAll('[data-bar-width]').forEach((el) => {
-            const raw = parseFloat(el.dataset.barWidth);
+            const raw = parseFloat((el.dataset.barWidth || '').replace(',', '.'));
             if (!Number.isNaN(raw)) el.style.width = `${Math.max(0, Math.min(100, raw))}%`;
         });
         document.querySelectorAll('.prob-fill[data-width]').forEach((el, idx) => {
-            const raw = parseFloat(el.dataset.width);
+            const raw = parseFloat((el.dataset.width || '').replace(',', '.'));
             if (!Number.isNaN(raw)) {
                 window.setTimeout(() => { el.style.width = `${Math.max(0, Math.min(100, raw))}%`; }, prefersReduced ? 0 : idx * 65);
             }
         });
     });
 
-    // Grafik bawah: prioritas CSV -> fallback Prediksi Teks (probabilitas %) -> kosong
+    // Riwayat Prediksi (localStorage sesi browser)
+    const HISTORY_KEY = 'emosi_ulasan_history_v1';
+    const historyList = document.getElementById('history-list');
+    const historySearch = document.getElementById('history-search');
+    const clearHistoryBtn = document.getElementById('clear-history');
+    let activeFilter = 'all';
+
+    function loadHistory() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function saveHistory(items) {
+        try {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 30)));
+        } catch (_) {}
+    }
+
+    const resultBox = document.getElementById('result-box');
+    if (resultBox && resultBox.dataset.hasResult === '1') {
+        const text = (resultBox.dataset.text || '').trim();
+        const label = normalizeEmotion(resultBox.dataset.label || '');
+        const labelText = resultBox.dataset.labelText || label;
+        const emoji = resultBox.dataset.emoji || '💬';
+        const score = (resultBox.dataset.score || '').replace(',', '.');
+        if (text && label) {
+            const current = loadHistory();
+            const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            const entry = { text, label, labelText, emoji, score, time: now };
+            const isDupTop = current[0] && current[0].text === text && current[0].label === label && current[0].score === score;
+            if (!isDupTop) {
+                current.unshift(entry);
+                saveHistory(current);
+            }
+        }
+    }
+
+    function renderHistory() {
+        if (!historyList) return;
+        const q = (historySearch?.value || '').trim().toLowerCase();
+        const items = loadHistory().filter((item) => {
+            const norm = normalizeEmotion(item.label);
+            const matchFilter = activeFilter === 'all' || norm === activeFilter;
+            const matchSearch = !q || (item.text || '').toLowerCase().includes(q) || (item.labelText || '').toLowerCase().includes(q);
+            return matchFilter && matchSearch;
+        });
+
+        if (!items.length) {
+            historyList.innerHTML = `<div class="empty-state compact"><span class="empty-emoji">🗂️</span><p>Belum ada ulasan yang dianalisis.</p><span>Riwayat prediksi teks akan muncul di sini.</span></div>`;
+            return;
+        }
+
+        const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        historyList.innerHTML = items.map((item) => {
+            const cls = emotionClass(item.label);
+            const scoreFmt = item.score ? `${esc(String(item.score).replace('.', ','))}%` : '-';
+            return `<div class="history-item"><p>${esc(item.text)}</p><div class="history-meta"><span class="emotion-marker ${cls}">${esc(item.emoji)} ${esc(item.labelText)}</span><span class="tabular">${scoreFmt}</span><span>${esc(item.time)}</span></div></div>`;
+        }).join('');
+    }
+
+    historySearch?.addEventListener('input', renderHistory);
+    document.querySelectorAll('.filter-chip[data-filter]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('is-active'));
+            chip.classList.add('is-active');
+            activeFilter = chip.dataset.filter || 'all';
+            renderHistory();
+        });
+    });
+
+    // Grafik bawah: CSV -> Probabilitas Prediksi Teks terakhir -> Kosong
     const grafikSection = document.getElementById('grafik');
     const donut = document.getElementById('emotion-donut');
     const tooltip = document.getElementById('chart-tooltip');
-    if (grafikSection && donut) {
-        const csvTotal = parseFloat(grafikSection.dataset.csvTotal || '0');
+
+    function renderCharts() {
+        if (!grafikSection || !donut) return;
+        const csvTotal = parseFloat((grafikSection.dataset.csvTotal || '0').replace(',', '.'));
         const hasText = grafikSection.dataset.hasText === '1';
 
         let mode = 'empty';
@@ -77,15 +164,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (csvTotal > 0) {
             mode = 'csv';
-            pos = parseFloat(grafikSection.dataset.csvPos || '0');
-            mrh = parseFloat(grafikSection.dataset.csvMrh || '0');
-            neg = parseFloat(grafikSection.dataset.csvNeg || '0');
+            pos = parseFloat((grafikSection.dataset.csvPos || '0').replace(',', '.'));
+            mrh = parseFloat((grafikSection.dataset.csvMrh || '0').replace(',', '.'));
+            neg = parseFloat((grafikSection.dataset.csvNeg || '0').replace(',', '.'));
             total = csvTotal;
         } else if (hasText) {
             mode = 'text';
-            pos = parseFloat(grafikSection.dataset.textPos || '0');
-            mrh = parseFloat(grafikSection.dataset.textMrh || '0');
-            neg = parseFloat(grafikSection.dataset.textNeg || '0');
+            pos = parseFloat((grafikSection.dataset.textPos || '0').replace(',', '.'));
+            mrh = parseFloat((grafikSection.dataset.textMrh || '0').replace(',', '.'));
+            neg = parseFloat((grafikSection.dataset.textNeg || '0').replace(',', '.'));
             total = Math.max(pos + mrh + neg, 1);
         }
 
@@ -112,124 +199,110 @@ document.addEventListener('DOMContentLoaded', () => {
             if (barValPos) barValPos.textContent = '0';
             if (barValMrh) barValMrh.textContent = '0';
             if (barValNeg) barValNeg.textContent = '0';
+            if (barFillPos) barFillPos.style.width = '0%';
+            if (barFillMrh) barFillMrh.style.width = '0%';
+            if (barFillNeg) barFillNeg.style.width = '0%';
             segments.forEach((s) => { if (s.el) s.el.style.strokeDasharray = `0 ${circumference}`; });
-        } else {
-            const pctPos = ((pos / total) * 100).toFixed(1);
-            const pctMrh = ((mrh / total) * 100).toFixed(1);
-            const pctNeg = ((neg / total) * 100).toFixed(1);
-
-            if (mode === 'csv') {
-                if (centerVal) centerVal.textContent = String(csvTotal);
-                if (centerLabel) centerLabel.textContent = 'Ulasan CSV';
-                if (barValPos) barValPos.textContent = `${pos} (${pctPos}%)`;
-                if (barValMrh) barValMrh.textContent = `${mrh} (${pctMrh}%)`;
-                if (barValNeg) barValNeg.textContent = `${neg} (${pctNeg}%)`;
-            } else {
-                if (centerVal) centerVal.textContent = 'Teks';
-                if (centerLabel) centerLabel.textContent = 'Probabilitas';
-                if (barValPos) barValPos.textContent = `${pctPos}%`;
-                if (barValMrh) barValMrh.textContent = `${pctMrh}%`;
-                if (barValNeg) barValNeg.textContent = `${pctNeg}%`;
-            }
-
-            requestAnimationFrame(() => {
-                if (barFillPos) barFillPos.style.width = `${Math.min(100, parseFloat(pctPos))}%`;
-                if (barFillMrh) barFillMrh.style.width = `${Math.min(100, parseFloat(pctMrh))}%`;
-                if (barFillNeg) barFillNeg.style.width = `${Math.min(100, parseFloat(pctNeg))}%`;
-            });
-
-            let offset = 0;
-            segments.forEach((seg, i) => {
-                if (!seg.el) return;
-                const len = (seg.val / total) * circumference;
-                seg.el.style.strokeDasharray = `${len} ${circumference}`;
-                seg.el.style.strokeDashoffset = `${-offset}`;
-                offset += len;
-
-                const pct = i === 0 ? pctPos : i === 1 ? pctMrh : pctNeg;
-                const unit = mode === 'csv' ? `${seg.val} (${pct}%)` : `${pct}%`;
-                seg.el.addEventListener('mousemove', (e) => {
-                    if (!tooltip) return;
-                    tooltip.hidden = false;
-                    tooltip.textContent = `${seg.label}: ${unit}`;
-                    tooltip.style.left = `${e.clientX + 12}px`;
-                    tooltip.style.top = `${e.clientY - 28}px`;
-                });
-                seg.el.addEventListener('mouseleave', () => {
-                    if (tooltip) tooltip.hidden = true;
-                });
-            });
-        }
-    }
-
-    // Riwayat Prediksi (localStorage sesi browser)
-    const HISTORY_KEY = 'emosi_ulasan_history_v1';
-    const historyList = document.getElementById('history-list');
-    const historySearch = document.getElementById('history-search');
-    const clearHistoryBtn = document.getElementById('clear-history');
-    let activeFilter = 'all';
-
-    function loadHistory() {
-        try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (_) { return []; }
-    }
-    function saveHistory(items) {
-        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 30))); } catch (_) {}
-    }
-
-    const resultBox = document.getElementById('result-box');
-    if (resultBox && resultBox.dataset.hasResult === '1') {
-        const text = (resultBox.dataset.text || '').trim();
-        const label = resultBox.dataset.label || '';
-        const labelText = resultBox.dataset.labelText || label;
-        const emoji = resultBox.dataset.emoji || '💬';
-        const score = resultBox.dataset.score || '';
-        if (text && label) {
-            const current = loadHistory();
-            const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-            const topEntry = current[0];
-            if (!topEntry || topEntry.text !== text || topEntry.label !== label) {
-                current.unshift({ text, label, labelText, emoji, score, time: now });
-                saveHistory(current);
-            }
-        }
-    }
-
-    function renderHistory() {
-        if (!historyList) return;
-        const q = (historySearch?.value || '').trim().toLowerCase();
-        const items = loadHistory().filter((item) => {
-            const matchFilter = activeFilter === 'all' || item.label === activeFilter;
-            const matchSearch = !q || item.text.toLowerCase().includes(q) || item.labelText.toLowerCase().includes(q);
-            return matchFilter && matchSearch;
-        });
-
-        if (!items.length) {
-            historyList.innerHTML = `<div class="empty-state compact"><span class="empty-emoji">🗂️</span><p>Belum ada ulasan yang dianalisis.</p><span>Riwayat prediksi teks akan muncul di sini.</span></div>`;
             return;
         }
 
-        historyList.innerHTML = items.map((item) => {
-            const cls = item.label === 'Senang/Suka' ? 'emotion-pos' : item.label === 'Marah' ? 'emotion-mrh' : 'emotion-neg';
-            const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-            return `<div class="history-item"><p>${esc(item.text)}</p><div class="history-meta"><span class="emotion-marker ${cls}">${esc(item.emoji)} ${esc(item.labelText)}</span><span class="tabular">${esc(item.score)}%</span><span>${esc(item.time)}</span></div></div>`;
-        }).join('');
+        const pctPos = ((pos / total) * 100).toFixed(1);
+        const pctMrh = ((mrh / total) * 100).toFixed(1);
+        const pctNeg = ((neg / total) * 100).toFixed(1);
+
+        if (mode === 'csv') {
+            if (centerVal) centerVal.textContent = String(csvTotal);
+            if (centerLabel) centerLabel.textContent = 'Ulasan CSV';
+            if (barValPos) barValPos.textContent = `${pos} (${pctPos}%)`;
+            if (barValMrh) barValMrh.textContent = `${mrh} (${pctMrh}%)`;
+            if (barValNeg) barValNeg.textContent = `${neg} (${pctNeg}%)`;
+        } else {
+            if (centerVal) centerVal.textContent = 'Teks';
+            if (centerLabel) centerLabel.textContent = 'Probabilitas';
+            if (barValPos) barValPos.textContent = `${pctPos}%`;
+            if (barValMrh) barValMrh.textContent = `${pctMrh}%`;
+            if (barValNeg) barValNeg.textContent = `${pctNeg}%`;
+        }
+
+        requestAnimationFrame(() => {
+            if (barFillPos) barFillPos.style.width = `${Math.min(100, parseFloat(pctPos))}%`;
+            if (barFillMrh) barFillMrh.style.width = `${Math.min(100, parseFloat(pctMrh))}%`;
+            if (barFillNeg) barFillNeg.style.width = `${Math.min(100, parseFloat(pctNeg))}%`;
+        });
+
+        let offset = 0;
+        segments.forEach((seg, i) => {
+            if (!seg.el) return;
+            const len = (seg.val / total) * circumference;
+            seg.el.style.strokeDasharray = `${len} ${circumference}`;
+            seg.el.style.strokeDashoffset = `${-offset}`;
+            offset += len;
+
+            const pct = i === 0 ? pctPos : i === 1 ? pctMrh : pctNeg;
+            const unit = mode === 'csv' ? `${seg.val} (${pct}%)` : `${pct}%`;
+            seg.el.onmousemove = (e) => {
+                if (!tooltip) return;
+                tooltip.hidden = false;
+                tooltip.textContent = `${seg.label}: ${unit}`;
+                tooltip.style.left = `${e.clientX + 12}px`;
+                tooltip.style.top = `${e.clientY - 28}px`;
+            };
+            seg.el.onmouseleave = () => {
+                if (tooltip) tooltip.hidden = true;
+            };
+        });
     }
 
-    historySearch?.addEventListener('input', renderHistory);
-    document.querySelectorAll('.filter-chip[data-filter]').forEach((chip) => {
-        chip.addEventListener('click', () => {
-            document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('is-active'));
-            chip.classList.add('is-active');
-            activeFilter = chip.dataset.filter || 'all';
-            renderHistory();
-        });
-    });
     clearHistoryBtn?.addEventListener('click', () => {
         saveHistory([]);
         renderHistory();
+        renderCharts();
         showToast('Riwayat sesi dibersihkan.', 'info', 2000);
     });
     renderHistory();
+    renderCharts();
+
+    // Bersihkan Hasil Prediksi CSV
+    const clearCsvBtn = document.getElementById('clear-csv-result');
+    clearCsvBtn?.addEventListener('click', async () => {
+        try {
+            await fetch('/bersihkan-csv', { method: 'POST' });
+        } catch (_) {}
+
+        document.getElementById('hasil-csv')?.remove();
+
+        document.querySelectorAll('.dashboard-metrics .metric-value').forEach((el) => {
+            el.textContent = '0';
+        });
+        const metricHints = document.querySelectorAll('.dashboard-metrics .metric-hint');
+        if (metricHints[0]) metricHints[0].textContent = 'Belum ada batch CSV';
+        for (let i = 1; i < metricHints.length; i++) metricHints[i].textContent = '0%';
+
+        const dropTitle = document.getElementById('drop-title');
+        const dropSub = document.getElementById('drop-sub');
+        const fileMeta = document.getElementById('csv-file-meta');
+        const fileInputEl = document.getElementById('berkas');
+        if (dropTitle) dropTitle.textContent = 'Tarik dan lepas file CSV di sini';
+        if (dropSub) dropSub.innerHTML = 'Format UTF-8 CSV dengan header kolom <code>ulasan</code>';
+        if (fileMeta) fileMeta.hidden = true;
+        if (fileInputEl) fileInputEl.value = '';
+
+        if (grafikSection) {
+            grafikSection.dataset.csvTotal = '0';
+            grafikSection.dataset.csvPos = '0';
+            grafikSection.dataset.csvMrh = '0';
+            grafikSection.dataset.csvNeg = '0';
+        }
+        const caption = document.getElementById('chart-source-caption');
+        if (caption) {
+            caption.textContent = grafikSection?.dataset.hasText === '1'
+                ? 'Sumber: Prediksi Teks (probabilitas %)'
+                : 'Menunggu hasil Prediksi Teks atau Prediksi CSV';
+        }
+
+        renderCharts();
+        showToast('Hasil prediksi CSV dibersihkan.', 'info', 2200);
+    });
 
     // Textarea & 4-Step Pipeline Animation
     const textarea = document.getElementById('u');
