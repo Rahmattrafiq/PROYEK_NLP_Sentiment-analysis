@@ -1,1094 +1,624 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Emosi Ulasan | Analisis Emosi NLP</title>
-
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <style>
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background: #f5f6ff;
-            color: #171b4b;
-        }
-
-        .sidebar {
-            position: fixed;
-            width: 244px;
-            height: 100vh;
-            background: linear-gradient(160deg, #30278f, #171746);
-            color: white;
-            padding: 28px 18px;
-        }
-
-        .brand {
-            font-size: 19px;
-            font-weight: 800;
-            padding: 10px;
-            margin-bottom: 35px;
-        }
-
-        .brand small {
-            display: block;
-            font-size: 10px;
-            color: #c9c7ef;
-            font-weight: 400;
-        }
-
-        .nav-label {
-            color: #aaa8df;
-            font-size: 10px;
-            letter-spacing: 1px;
-            margin: 15px 12px;
-        }
-
-        .side-nav a {
-            display: block;
-            padding: 13px;
-            margin-bottom: 7px;
-            border-radius: 12px;
-            text-decoration: none;
-            color: #d8d6f5;
-            font-size: 13px;
-            font-weight: 600;
-            transition: .2s;
-        }
-
-        .side-nav a:hover,
-        .side-nav a[aria-current] {
-            background: #6046d9;
-            color: white;
-        }
-
-        .side-note {
-            position: absolute;
-            bottom: 25px;
-            left: 20px;
-            right: 20px;
-            padding: 15px;
-            border: 1px solid #ffffff25;
-            border-radius: 15px;
-            font-size: 11px;
-            color: #c9c7ef;
-        }
-
-        .side-note strong {
-            display: block;
-            color: white;
-            margin-bottom: 5px;
-        }
-
-        .main {
-            margin-left: 244px;
-        }
-
-        .topbar {
-            height: 72px;
-            background: white;
-            border-bottom: 1px solid #e5e7fb;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 40px;
-        }
-
-        .crumb {
-            font-size: 12px;
-            color: #697094;
-        }
-
-        .avatar {
-            background: #30278f;
-            color: white;
-            width: 36px;
-            height: 36px;
-            display: grid;
-            place-items: center;
-            border-radius: 50%;
-            font-size: 11px;
-            font-weight: 800;
-        }
-
-        .content {
-            padding: 30px 40px;
-            max-width: 1500px;
-            margin: auto;
-        }
-
-        .welcome {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 28px;
-            background: linear-gradient(110deg, white, #eeeaff);
-            border: 1px solid #e5e2ff;
-            border-radius: 22px;
-            margin-bottom: 22px;
-            box-shadow: 0 12px 35px #30278f0d;
-        }
-
-        .eyebrow {
-            background: #ebe7ff;
-            color: #5638dc;
-            display: inline-block;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 10px;
-            font-weight: 800;
-        }
-
-        .welcome h1 {
-            font-size: 32px;
-            margin: 12px 0 7px;
-            letter-spacing: -1px;
-        }
-
-        .welcome h1 span {
-            color: #5638dc;
-        }
-
-        .welcome p {
-            color: #697094;
-            font-size: 13px;
-            max-width: 600px;
-            line-height: 1.7;
-        }
-
-        .welcome-art {
-            font-size: 65px;
-            padding: 15px;
-        }
-
-        .work-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 18px;
-        }
-
-        .card {
-            background: white;
-            border: 1px solid #e5e7fb;
-            border-radius: 20px;
-            padding: 22px;
-            box-shadow: 0 12px 35px #30278f0d;
-        }
-
-        .card-head {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            margin-bottom: 20px;
-        }
-
-        .head-icon {
-            width: 43px;
-            height: 43px;
-            display: grid;
-            place-items: center;
-            background: linear-gradient(145deg, #856cff, #5335dc);
-            color: white;
-            border-radius: 13px;
-            font-size: 20px;
-        }
-
-        .card-head h2 {
-            margin: 0;
-            font-size: 16px;
-        }
-
-        .card-head p {
-            margin: 4px 0 0;
-            font-size: 11px;
-            color: #697094;
-        }
-
-        .prediction-layout {
-            display: grid;
-            grid-template-columns: 1fr 200px;
-            gap: 15px;
-        }
-
-        .field-label {
-            display: block;
-            font-size: 11px;
-            font-weight: 700;
-            margin-bottom: 9px;
-            color: #62698d;
-        }
-
-        textarea {
-            width: 100%;
-            min-height: 135px;
-            padding: 14px;
-            border: 1.5px solid #dcdcf2;
-            border-radius: 13px;
-            resize: vertical;
-            font-family: inherit;
-            font-size: 12px;
-            outline: none;
-            background: #fcfcff;
-        }
-
-        textarea:focus {
-            border-color: #8875f5;
-            box-shadow: 0 0 0 4px #7c68ef18;
-        }
-
-        .actions {
-            display: flex;
-            gap: 9px;
-            flex-wrap: wrap;
-            margin-top: 13px;
-        }
-
-        .btn {
-            border: 1px solid #e0def5;
-            background: white;
-            color: #34345f;
-            border-radius: 11px;
-            padding: 10px 15px;
-            font-family: inherit;
-            font-size: 11px;
-            font-weight: 800;
-            text-decoration: none;
-            cursor: pointer;
-            transition: .2s;
-        }
-
-        .btn:hover {
-            transform: translateY(-1px);
-        }
-
-        .btn.primary {
-            background: linear-gradient(110deg, #6849eb, #4930c9);
-            color: white;
-            border: none;
-        }
-
-        .result-box {
-            min-height: 200px;
-            padding: 15px;
-            border-radius: 15px;
-            background: #f3f0ff;
-            border: 1px solid #e8e3ff;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        .result-title {
-            font-size: 10px;
-            font-weight: 800;
-            color: #6d679e;
-            text-align: center;
-            margin-bottom: 12px;
-        }
-
-        .result-empty {
-            color: #8588a5;
-            text-align: center;
-            font-size: 11px;
-            line-height: 1.7;
-        }
-
-        .result-top {
-            text-align: center;
-            padding-bottom: 10px;
-            border-bottom: 1px solid #ded9fa;
-            margin-bottom: 10px;
-        }
-
-        .result-top .face {
-            font-size: 28px;
-            display: block;
-        }
-
-        .result-top .emotion {
-            font-size: 17px;
-            font-weight: 800;
-            color: var(--emotion, #5538d6);
-        }
-
-        .result-top small {
-            display: block;
-            color: #77799b;
-            font-size: 10px;
-        }
-
-        .emotion-pos {
-            --emotion: #a56b00;
-            --bar: #eeb83f;
-        }
-
-        .emotion-neg {
-            --emotion: #2872c5;
-            --bar: #5798e9;
-        }
-
-        .emotion-mrh {
-            --emotion: #c13b37;
-            --bar: #ed625e;
-        }
-
-        .prob-row {
-            display: grid;
-            grid-template-columns: 64px 1fr 34px;
-            gap: 6px;
-            align-items: center;
-            margin: 6px 0;
-            font-size: 9px;
-        }
-
-        .prob-row .name {
-            font-weight: 700;
-        }
-
-        .prob-row .track {
-            height: 6px;
-            background: white;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        .prob-row .fill {
-            display: block;
-            height: 100%;
-            width: 0;
-            background: var(--bar, #7255e8);
-            border-radius: 8px;
-            transition: width .4s ease;
-        }
-
-        .prob-row .score {
-            text-align: right;
-            font-weight: 800;
-        }
-
-        .error {
-            margin-top: 13px;
-            padding: 10px;
-            border-radius: 10px;
-            background: #fff0ef;
-            color: #a12c2b;
-            font-size: 11px;
-        }
-
-        .drop {
-            min-height: 205px;
-            border: 2px dashed #c9c1ff;
-            border-radius: 16px;
-            background: #f8f6ff;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            gap: 9px;
-            padding: 18px;
-            cursor: pointer;
-        }
-
-        .drop:hover {
-            background: #f1edff;
-            border-color: #7257e8;
-        }
-
-        .drop strong {
-            font-size: 13px;
-        }
-
-        .drop span {
-            font-size: 10px;
-            color: #8184a2;
-        }
-
-        .drop input {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
-        }
-
-        .upload-icon {
-            font-size: 35px;
-            margin-bottom: 5px;
-        }
-
-        .upload-actions {
-            text-align: center;
-            margin-top: 12px;
-        }
-
-        .section-card {
-            margin-top: 18px;
-        }
-
-        .section-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 17px;
-            gap: 12px;
-        }
-
-        .section-heading h2 {
-            margin: 0;
-            font-size: 16px;
-        }
-
-        .section-heading p {
-            margin: 4px 0 0;
-            font-size: 11px;
-            color: #697094;
-        }
-
-        .model-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 13px;
-        }
-
-        .metric {
-            padding: 17px;
-            border-radius: 15px;
-            background: linear-gradient(145deg, #f8f8ff, #f0efff);
-            border: 1px solid #eeecff;
-        }
-
-        .metric small {
-            display: block;
-            color: #777b9b;
-            font-size: 10px;
-            font-weight: 700;
-        }
-
-        .metric b {
-            display: block;
-            font-size: 19px;
-            margin-top: 5px;
-        }
-
-        .metric em {
-            font-size: 9px;
-            color: #8588a4;
-            font-style: normal;
-        }
-
-        .model-note {
-            margin-top: 15px;
-            color: #7a7e9d;
-            font-size: 10px;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-            border: 1px solid #e5e7fb;
-            border-radius: 13px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 500px;
-        }
-
-        th {
-            background: #f7f6ff;
-            color: #6e7292;
-            font-size: 10px;
-            padding: 12px;
-            text-align: left;
-        }
-
-        td {
-            padding: 12px;
-            border-top: 1px solid #efeff8;
-            font-size: 11px;
-        }
-
-        .chip {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 20px;
-            background: #eeeaff;
-            color: #5538d6;
-            font-size: 10px;
-            font-weight: 800;
-        }
-
-        .footer {
-            text-align: center;
-            color: #9a9db5;
-            font-size: 10px;
-            padding: 25px 0;
-        }
-
-        @media(max-width: 1050px) {
-            .sidebar {
-                width: 205px;
-            }
-
-            .main {
-                margin-left: 205px;
-            }
-
-            .work-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media(max-width: 700px) {
-            .sidebar {
-                position: static;
-                width: 100%;
-                height: auto;
-                padding: 15px;
-            }
-
-            .side-note,
-            .nav-label {
-                display: none;
-            }
-
-            .brand {
-                margin-bottom: 10px;
-            }
-
-            .side-nav {
-                display: flex;
-                overflow-x: auto;
-            }
-
-            .side-nav a {
-                white-space: nowrap;
-                font-size: 11px;
-            }
-
-            .main {
-                margin-left: 0;
-            }
-
-            .content {
-                padding: 18px 14px;
-            }
-
-            .welcome h1 {
-                font-size: 23px;
-            }
-
-            .welcome-art {
-                display: none;
-            }
-
-            .prediction-layout {
-                grid-template-columns: 1fr;
-            }
-
-            .model-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .topbar {
-                padding: 0 17px;
-            }
-        }
-    </style>
+    <title>Emosi Ulasan | NLP Sentiment Analytics</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
 </head>
-
 <body>
 
 {% set arti = {
-    'Senang/Suka':'Senang atau suka',
-    'Sedih/Takut':'Sedih atau Kecewa',
-    'Marah':'Marah'
+    'Senang/Suka': 'Senang / Suka',
+    'Sedih/Takut': 'Sedih / Kecewa',
+    'Marah': 'Marah'
 } %}
 
 {% set nama = {
-    'Sedih/Takut':'Sedih/Kecewa'
+    'Sedih/Takut': 'Sedih/Kecewa'
 } %}
 
-{% set wajah = {
-    'Senang/Suka':'😊',
-    'Sedih/Takut':'😟',
-    'Marah':'😠'
+{% set emoji_map = {
+    'Senang/Suka': '😊',
+    'Marah': '😠',
+    'Sedih/Takut': '😞'
 } %}
 
-<div class="sidebar">
+{% set deskripsi_map = {
+    'Senang/Suka': 'Ulasan menunjukkan kepuasan, apresiasi, atau pengalaman positif.',
+    'Sedih/Takut': 'Ulasan mengindikasikan kekecewaan, ketidakpuasan, atau ekspektasi yang belum terpenuhi.',
+    'Marah': 'Ulasan memuat keluhan tegas, frustrasi, atau penolakan terhadap layanan/produk.'
+} %}
 
-    <div class="brand">
-        💬 Emosi Ulasan
-        <small>Analisis emosi dengan NLP</small>
-    </div>
+{% if tabel %}
+    {% set ns = namespace(pos=0, neg=0, mrh=0) %}
+    {% for _, e, _ in tabel %}
+        {% if e == 'Senang/Suka' %}{% set ns.pos = ns.pos + 1 %}
+        {% elif e == 'Sedih/Takut' %}{% set ns.neg = ns.neg + 1 %}
+        {% elif e == 'Marah' %}{% set ns.mrh = ns.mrh + 1 %}
+        {% endif %}
+    {% endfor %}
+    {% set total_csv = tabel|length %}
+{% else %}
+    {% set ns = namespace(pos=0, neg=0, mrh=0) %}
+    {% set total_csv = 0 %}
+{% endif %}
 
-    <div class="nav-label">MENU UTAMA</div>
+{% set prob_ns = namespace(pos=0.0, neg=0.0, mrh=0.0) %}
+{% if tunggal %}
+    {% for k, p in tunggal %}
+        {% set pct = (p * 100)|round(1) %}
+        {% if k == 'Senang/Suka' %}{% set prob_ns.pos = pct %}
+        {% elif k == 'Sedih/Takut' %}{% set prob_ns.neg = pct %}
+        {% elif k == 'Marah' %}{% set prob_ns.mrh = pct %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
 
-    <nav class="side-nav">
-        <a href="#beranda">⌂ Dashboard</a>
-        <a href="#tunggal">✎ Prediksi</a>
-        <a href="#csv">▤ Prediksi CSV</a>
-        <a href="#model">◈ Informasi Model</a>
-    </nav>
-
-    <div class="side-note">
-        <strong>Natural Language Processing</strong>
-        Kenali emosi di balik setiap ulasan produk melalui analisis teks berbasis machine learning.
-    </div>
-
+<div class="ambient-layer" aria-hidden="true">
+    <span class="ambient-orb ambient-orb--indigo"></span>
+    <span class="ambient-orb ambient-orb--cyan"></span>
+    <span class="ambient-orb ambient-orb--violet"></span>
 </div>
 
-<main class="main" id="beranda">
+<div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+        <a href="#beranda" class="brand brand-link" id="brand-home" data-nav="beranda" aria-label="Kembali ke Beranda Emosi Ulasan">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M2.5 13h3.2l2.3-5.5 3.8 10 2.5-6.5 2.4 2.5H21.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span class="brand-copy">
+                <span class="brand-name">Emosi Ulasan</span>
+                <span class="brand-sub">NLP Sentiment Suite</span>
+            </span>
+        </a>
 
-    <header class="topbar">
-        <div class="crumb">Workspace / Dashboard</div>
-        <div class="avatar">NLP</div>
-    </header>
+        <button
+            type="button"
+            class="collapse-btn"
+            id="collapse-sidebar"
+            aria-expanded="true"
+            aria-label="Perkecil sidebar"
+            title="Perkecil / lebarkan sidebar"
+        >
+            <i data-lucide="panel-left-close" class="ui-icon"></i>
+        </button>
 
-    <div class="content">
+        <div class="nav-section-label">WORKSPACE</div>
 
-        <section class="welcome">
+        <nav class="side-nav" id="side-nav" aria-label="Menu workspace">
+            <span class="nav-active-indicator" id="nav-indicator" aria-hidden="true"></span>
 
-            <div>
-                <span class="eyebrow">✦ NATURAL LANGUAGE PROCESSING</span>
+            <a href="#beranda" class="nav-item" data-nav="beranda" data-tooltip="Beranda" {% if not tab or tab == 'tunggal' %}aria-current="page"{% endif %}>
+                <i data-lucide="home" class="nav-icon" aria-hidden="true"></i>
+                <span class="nav-text">Beranda</span>
+            </a>
 
-                <h1>
-                    Selamat datang di
-                    <span>Emosi Ulasan!</span>
-                </h1>
-
-                <p>
-                    Analisis emosi dari ulasan produk menggunakan teknologi NLP.
-                    Masukkan teks atau unggah data CSV untuk melihat hasil prediksi dengan mudah.
-                </p>
+            <div class="nav-group is-open" id="group-prediksi" data-group="prediksi">
+                <button
+                    type="button"
+                    class="nav-item nav-group-trigger"
+                    data-group-toggle="prediksi"
+                    aria-expanded="true"
+                    aria-controls="submenu-prediksi"
+                    data-tooltip="Prediksi"
+                >
+                    <i data-lucide="sparkles" class="nav-icon" aria-hidden="true"></i>
+                    <span class="nav-text">Prediksi</span>
+                    <i data-lucide="chevron-down" class="nav-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="nav-submenu" id="submenu-prediksi">
+                    <a href="#tunggal" class="nav-subitem" data-nav="tunggal" data-tooltip="Prediksi Teks">
+                        <i data-lucide="file-text" class="nav-icon" aria-hidden="true"></i>
+                        <span class="nav-text">Prediksi Teks</span>
+                    </a>
+                    <a href="#csv" class="nav-subitem" data-nav="csv" data-tooltip="Prediksi CSV" {% if tab == 'csv' %}aria-current="page"{% endif %}>
+                        <i data-lucide="file-spreadsheet" class="nav-icon" aria-hidden="true"></i>
+                        <span class="nav-text">Prediksi CSV</span>
+                    </a>
+                </div>
             </div>
 
-            <div class="welcome-art">😊 💬 😢</div>
-
-        </section>
-
-        <div class="work-grid">
-
-            <section class="card" id="tunggal">
-
-                <div class="card-head">
-                    <div class="head-icon">✎</div>
-                    <div>
-                        <h2>Prediksi Satu Ulasan</h2>
-                        <p>Masukkan teks untuk mengetahui emosi ulasan</p>
-                    </div>
+            <div class="nav-group" id="group-model" data-group="model">
+                <button
+                    type="button"
+                    class="nav-item nav-group-trigger"
+                    data-group-toggle="model"
+                    aria-expanded="false"
+                    aria-controls="submenu-model"
+                    data-tooltip="Info Model"
+                >
+                    <i data-lucide="cpu" class="nav-icon" aria-hidden="true"></i>
+                    <span class="nav-text">Info Model</span>
+                    <i data-lucide="chevron-down" class="nav-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="nav-submenu" id="submenu-model">
+                    <a href="#model" class="nav-subitem" data-nav="model" data-tooltip="SVM Linear">
+                        <i data-lucide="git-commit-horizontal" class="nav-icon" aria-hidden="true"></i>
+                        <span class="nav-text">SVM Linear</span>
+                    </a>
+                    <a href="#model" class="nav-subitem" data-nav="tfidf" data-tooltip="TF-IDF">
+                        <i data-lucide="sliders-horizontal" class="nav-icon" aria-hidden="true"></i>
+                        <span class="nav-text">TF-IDF</span>
+                    </a>
                 </div>
+            </div>
+        </nav>
 
-                <div class="prediction-layout">
+        <div class="sidebar-footer">
+            <div class="model-meta-row">
+                <span>Model</span>
+                <strong>SVM Linear</strong>
+            </div>
+            <div class="model-meta-row">
+                <span>Fitur</span>
+                <strong>TF-IDF · {{ info['Konfigurasi'] }}</strong>
+            </div>
+        </div>
+    </aside>
 
-                    <div>
+    <div class="main-column">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button
+                    type="button"
+                    class="menu-toggle"
+                    id="menu-toggle"
+                    aria-expanded="false"
+                    aria-controls="sidebar"
+                    aria-label="Buka navigasi"
+                >
+                    <i data-lucide="menu" class="ui-icon"></i>
+                </button>
 
-                        <form method="post" action="/#tunggal">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <span>Workspace</span>
+                    <span class="sep" aria-hidden="true">/</span>
+                    <strong id="page-title-crumb">Beranda</strong>
+                </nav>
+            </div>
 
-                            <input type="hidden" name="aksi" value="tunggal">
+            <div class="topbar-right">
+                <div class="theme-switch" role="group" aria-label="Pengaturan tema">
+                    <i data-lucide="sun" class="theme-glyph" aria-hidden="true"></i>
 
-                            <label class="field-label" for="u">
-                                Teks ulasan produk
-                            </label>
+                    <button
+                        type="button"
+                        class="pill-toggle"
+                        role="switch"
+                        data-theme-toggle
+                        aria-checked="false"
+                        aria-label="Aktifkan mode gelap"
+                    >
+                        <span class="pill-knob" aria-hidden="true"></span>
+                    </button>
 
-                            <textarea
-                                id="u"
-                                name="ulasan"
-                                placeholder="Contoh: Barang sampai cepat tapi kemasannya rusak, kecewa banget sama penjualnya..."
-                            >{{ teks }}</textarea>
+                    <i data-lucide="moon" class="theme-glyph" aria-hidden="true"></i>
+                </div>
+            </div>
+        </header>
 
-                            <div class="actions">
-
-                                <button class="btn primary" type="submit">
-                                    ✦ Prediksi Emosi
-                                </button>
-
-                                <button
-                                    class="btn"
-                                    type="button"
-                                    id="hapus-ulasan"
-                                >
-                                    ↻ Hapus
-                                </button>
-
-                            </div>
-
-                        </form>
-
-                        {% if galat and tab=='tunggal' %}
-                            <p class="error" role="alert">{{ galat }}</p>
-                        {% endif %}
-
+        <main class="content-viewport" id="content-viewport">
+            <div class="content-stage" id="beranda">
+                <section class="page-head">
+                    <div class="page-head-copy">
+                        <div class="pipeline-tag">
+                            <span class="pipeline-dot" aria-hidden="true"></span>
+                            <span>TF-IDF · Calibrated SVM Linear</span>
+                        </div>
+                        <h1>Analisis <span class="title-accent">Sentimen</span> Ulasan</h1>
+                        <p>
+                            Klasifikasi emosi ulasan pelanggan secara tunggal maupun massal dengan visualisasi distribusi dan riwayat sesi.
+                        </p>
                     </div>
 
-                    <div class="result-box" aria-live="polite">
+                    <dl class="head-stats" aria-label="Metrik evaluasi model">
+                        <div class="stat-mini">
+                            <dt>Akurasi Uji</dt>
+                            <dd class="tabular" data-count-target="{{ (info['Akurasi']*100)|round(1) }}" data-decimals="1" data-suffix="%">{{ (info['Akurasi']*100)|koma(1) }}%</dd>
+                            <div class="stat-bar"><span data-bar-width="{{ (info['Akurasi']*100)|round(1) }}"></span></div>
+                        </div>
+                        <div class="stat-mini">
+                            <dt>Macro F1</dt>
+                            <dd class="tabular" data-count-target="{{ info['F1 macro']|round(2) }}" data-decimals="2" data-suffix="">{{ info['F1 macro']|koma }}</dd>
+                            <div class="stat-bar stat-bar--violet"><span data-bar-width="{{ ((info['F1 macro']|float)*100)|round(1) }}"></span></div>
+                        </div>
+                    </dl>
+                </section>
 
-                        <div class="result-title">
-                            HASIL PREDIKSI
+                <section class="dashboard-metrics" aria-label="Statistik emosi batch">
+                    <div class="metric-card metric-card--total">
+                        <span class="metric-label">Total Dianalisis (CSV)</span>
+                        <strong class="metric-value tabular" data-count-target="{{ total_csv }}" data-decimals="0" data-suffix="">{{ total_csv }}</strong>
+                        <span class="metric-hint">{% if total_csv > 0 %}Dari berkas {{ nama_berkas }}{% else %}Belum ada batch CSV{% endif %}</span>
+                    </div>
+                    <div class="metric-card metric-card--pos">
+                        <span class="metric-label">😊 Senang / Suka</span>
+                        <strong class="metric-value tabular" data-count-target="{{ ns.pos }}" data-decimals="0" data-suffix="">{{ ns.pos }}</strong>
+                        <span class="metric-hint">{% if total_csv > 0 %}{{ ((ns.pos / total_csv)*100)|round(1) }}%{% else %}0%{% endif %}</span>
+                    </div>
+                    <div class="metric-card metric-card--mrh">
+                        <span class="metric-label">😠 Marah</span>
+                        <strong class="metric-value tabular" data-count-target="{{ ns.mrh }}" data-decimals="0" data-suffix="">{{ ns.mrh }}</strong>
+                        <span class="metric-hint">{% if total_csv > 0 %}{{ ((ns.mrh / total_csv)*100)|round(1) }}%{% else %}0%{% endif %}</span>
+                    </div>
+                    <div class="metric-card metric-card--neg">
+                        <span class="metric-label">😞 Sedih / Kecewa</span>
+                        <strong class="metric-value tabular" data-count-target="{{ ns.neg }}" data-decimals="0" data-suffix="">{{ ns.neg }}</strong>
+                        <span class="metric-hint">{% if total_csv > 0 %}{{ ((ns.neg / total_csv)*100)|round(1) }}%{% else %}0%{% endif %}</span>
+                    </div>
+                </section>
+
+                <section class="workspace-grid" aria-label="Prediksi ulasan">
+                    <div class="surface-panel surface-panel--predict hover-card anchor-section" id="tunggal">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Prediksi Teks</h2>
+                                <p>Evaluasi satu ulasan beserta probabilitas kelas</p>
+                            </div>
+                            <span class="shortcut-hint">Ctrl/Cmd + Enter</span>
                         </div>
 
-                        {% if tunggal %}
+                        <div class="predict-layout">
+                            <form method="post" action="/#tunggal" id="ftunggal" class="predict-form" novalidate>
+                                <input type="hidden" name="aksi" value="tunggal">
 
-                            {% set top = tunggal[0] %}
-
-                            <div class="result-top emotion-{{ top[0]|css }}">
-                                <span class="face">
-                                    {{ wajah.get(top[0], '💬') }}
-                                </span>
-
-                                <span class="emotion">
-                                    {{ arti.get(top[0], top[0]) }}
-                                </span>
-
-                                <small>
-                                    {{ nama.get(top[0], top[0]) }} · keyakinan
-                                    {{ (top[1]*100)|koma(1) }}%
-                                </small>
-                            </div>
-
-                            {% for k,p in tunggal %}
-
-                                <div class="prob-row emotion-{{ k|css }}">
-
-                                    <span class="name">{{ nama.get(k, k) }}</span>
-
-                                    <span class="track">
-                                        <span
-                                            class="fill"
-                                            data-width="{{ (p*100)|round(1) }}"
-                                        ></span>
-                                    </span>
-
-                                    <span class="score">
-                                        {{ (p*100)|koma(1) }}%
-                                    </span>
-
+                                <div class="field-meta">
+                                    <label for="u">Teks ulasan</label>
+                                    <span class="char-counter" id="char-count">0 karakter</span>
                                 </div>
 
-                            {% endfor %}
+                                <textarea
+                                    id="u"
+                                    name="ulasan"
+                                    rows="6"
+                                    placeholder="Masukkan ulasan produk untuk dianalisis..."
+                                >{{ teks }}</textarea>
 
-                        {% else %}
+                                <div class="sample-bar" aria-label="Contoh ulasan cepat">
+                                    <span class="sample-label">Contoh:</span>
+                                    <button type="button" class="sample-btn sample-btn--pos" data-sample="Pengiriman cepat, barang sesuai deskripsi dan berfungsi dengan baik.">😊 Senang</button>
+                                    <button type="button" class="sample-btn sample-btn--neg" data-sample="Kemasan agak penyok saat diterima, kecewa dengan perlindungan paketnya.">😞 Kecewa</button>
+                                    <button type="button" class="sample-btn sample-btn--mrh" data-sample="Barang rusak parah dan penjual tidak merespons komplain sama sekali.">😠 Marah</button>
+                                </div>
 
-                            <div class="result-empty">
-                                Hasil prediksi emosi akan tampil di sini setelah kamu memasukkan ulasan.
+                                <div class="action-row">
+                                    <button type="submit" class="btn btn-primary" id="submit-tunggal">
+                                        <span class="btn-text">Jalankan Prediksi</span>
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="hapus-ulasan">
+                                        Bersihkan
+                                    </button>
+                                </div>
+
+                                <div class="pipeline-steps" id="pipeline-steps" hidden aria-live="polite">
+                                    <div class="step-item" data-step="1"><span>1</span> Membaca teks ulasan</div>
+                                    <div class="step-item" data-step="2"><span>2</span> Memproses TF-IDF</div>
+                                    <div class="step-item" data-step="3"><span>3</span> Klasifikasi SVM</div>
+                                    <div class="step-item" data-step="4"><span>4</span> Menampilkan hasil</div>
+                                </div>
+
+                                {% if galat and tab == 'tunggal' %}
+                                    <div class="error-box" role="alert" data-error="tunggal" data-toast-error="{{ galat }}">{{ galat }}</div>
+                                {% endif %}
+                            </form>
+
+                            <aside
+                                class="result-panel {% if tunggal %}is-ready emotion-{{ tunggal[0][0]|css }}{% endif %}"
+                                id="result-box"
+                                aria-live="polite"
+                                data-has-result="{{ '1' if tunggal else '0' }}"
+                                {% if tunggal %}
+                                    data-label="{{ tunggal[0][0] }}"
+                                    data-label-text="{{ arti.get(tunggal[0][0], tunggal[0][0]) }}"
+                                    data-emoji="{{ emoji_map.get(tunggal[0][0], '💬') }}"
+                                    data-score="{{ (tunggal[0][1]*100)|round(1) }}"
+                                    data-text="{{ teks|e }}"
+                                {% endif %}
+                            >
+                                <div class="result-kicker">Detail Hasil Prediksi</div>
+
+                                <div id="result-content" class="{% if not tunggal %}is-hidden{% endif %}">
+                                    {% if tunggal %}
+                                        {% set top = tunggal[0] %}
+                                        <div class="result-primary emotion-{{ top[0]|css }}">
+                                            <div class="result-emoji-badge" aria-hidden="true">{{ emoji_map.get(top[0], '💬') }}</div>
+                                            <div class="result-emotion">{{ arti.get(top[0], top[0]) }}</div>
+                                            <div class="result-confidence tabular" data-count-target="{{ (top[1]*100)|round(1) }}" data-decimals="1" data-suffix="%">{{ (top[1]*100)|koma(1) }}%</div>
+                                            <p class="result-desc">{{ deskripsi_map.get(top[0], 'Hasil klasifikasi model SVM.') }}</p>
+                                        </div>
+
+                                        <div class="prob-list">
+                                            {% for k, p in tunggal %}
+                                                <div class="prob-item emotion-{{ k|css }}">
+                                                    <div class="prob-meta">
+                                                        <span class="prob-name">{{ emoji_map.get(k, '') }} {{ nama.get(k, k) }}</span>
+                                                        <span class="prob-value tabular">{{ (p*100)|koma(1) }}%</span>
+                                                    </div>
+                                                    <div class="prob-track">
+                                                        <span class="prob-fill" data-width="{{ (p*100)|round(1) }}"></span>
+                                                    </div>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div id="result-empty" class="empty-state compact {% if tunggal %}is-hidden{% endif %}">
+                                    <span class="empty-emoji" aria-hidden="true">💬</span>
+                                    <p>Belum ada ulasan yang dianalisis.</p>
+                                    <span>Tulis ulasan lalu klik Jalankan Prediksi.</span>
+                                </div>
+                            </aside>
+                        </div>
+                    </div>
+
+                    <div class="surface-panel surface-panel--csv hover-card anchor-section" id="csv">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Prediksi CSV</h2>
+                                <p>Unggah berkas dengan kolom wajib <code>ulasan</code></p>
+                            </div>
+                        </div>
+
+                        <form method="post" action="/#csv" enctype="multipart/form-data" id="fcsv" class="csv-form" novalidate>
+                            <input type="hidden" name="aksi" value="csv">
+
+                            <label class="dropzone" id="drop" for="berkas">
+                                <input type="file" name="berkas" accept=".csv,text/csv" id="berkas">
+                                <i data-lucide="upload-cloud" class="drop-icon" aria-hidden="true"></i>
+
+                                {% if tabel %}
+                                    <span class="drop-title" id="drop-title">{{ nama_berkas }}</span>
+                                    <span class="drop-desc" id="drop-sub">{{ tabel|length }} baris terproses · Klik atau lepas berkas baru</span>
+                                {% else %}
+                                    <span class="drop-title" id="drop-title">Tarik dan lepas file CSV di sini</span>
+                                    <span class="drop-desc" id="drop-sub">Format UTF-8 CSV dengan header kolom <code>ulasan</code></span>
+                                {% endif %}
+                            </label>
+
+                            <div class="csv-file-meta" id="csv-file-meta" hidden>
+                                <span class="file-name" id="csv-file-name"></span>
+                                <span class="file-size tabular" id="csv-file-size"></span>
                             </div>
 
-                        {% endif %}
+                            <div class="upload-progress" id="csv-progress" hidden>
+                                <span class="upload-progress-bar" id="csv-progress-bar"></span>
+                            </div>
 
+                            <div class="csv-actions">
+                                <button type="button" class="btn btn-primary" id="choose-file">
+                                    <span class="btn-text">Pilih File CSV</span>
+                                </button>
+                                <span class="upload-status" id="file-hint" aria-live="polite"></span>
+                            </div>
+
+                            {% if galat and tab == 'csv' %}
+                                <div class="error-box" role="alert" data-error="csv" data-toast-error="{{ galat }}">{{ galat }}</div>
+                            {% endif %}
+                        </form>
+                    </div>
+                </section>
+
+                {% if tabel %}
+                <section class="section-block section-reveal anchor-section" id="hasil-csv" aria-label="Hasil prediksi CSV" data-csv-count="{{ total_csv }}">
+                    <div class="section-header">
+                        <div>
+                            <h2>Hasil Prediksi Batch</h2>
+                            <p>{{ nama_berkas }} · {{ total_csv }} ulasan berhasil diklasifikasikan</p>
+                        </div>
+                        <div class="action-row" style="margin-top: 0;">
+                            <a class="btn btn-secondary" href="/unduh" id="download-csv">Unduh hasil.csv</a>
+                            <button type="button" class="btn btn-secondary" id="clear-csv-result">Bersihkan Hasil Prediksi</button>
+                        </div>
                     </div>
 
-                </div>
-
-            </section>
-
-            <section class="card" id="csv">
-
-                <div class="card-head">
-
-                    <div class="head-icon">⇧</div>
-
-                    <div>
-                        <h2>Unggah CSV</h2>
-                        <p>Prediksi emosi untuk banyak ulasan sekaligus</p>
+                    <div class="batch-stack" aria-hidden="true">
+                        <span class="stack-seg stack-seg--pos" data-bar-width="{{ ((ns.pos / total_csv) * 100)|round(1) }}"></span>
+                        <span class="stack-seg stack-seg--mrh" data-bar-width="{{ ((ns.mrh / total_csv) * 100)|round(1) }}"></span>
+                        <span class="stack-seg stack-seg--neg" data-bar-width="{{ ((ns.neg / total_csv) * 100)|round(1) }}"></span>
                     </div>
 
-                </div>
-
-                <form
-                    method="post"
-                    action="/#csv"
-                    enctype="multipart/form-data"
-                    id="fcsv"
-                >
-
-                    <input type="hidden" name="aksi" value="csv">
-
-                    <label class="drop" id="drop">
-
-                        <input
-                            type="file"
-                            name="berkas"
-                            accept=".csv,text/csv"
-                            id="berkas"
-                        >
-
-                        <div class="upload-icon">📁</div>
-
-                        {% if tabel %}
-
-                            <strong>{{ nama_berkas }}</strong>
-
-                            <span>
-                                {{ tabel|length }} ulasan berhasil diproses.
-                                Klik untuk mengganti file.
-                            </span>
-
-                        {% else %}
-
-                            <strong>Drag & drop file CSV di sini</strong>
-
-                            <span>
-                                atau klik untuk memilih file dari perangkat
-                            </span>
-
-                            <span>
-                                Pastikan file memiliki kolom bernama <b>ulasan</b>.
-                            </span>
-
-                        {% endif %}
-
-                    </label>
-
-                    <div class="upload-actions">
-                        <button
-                            class="btn primary"
-                            type="button"
-                            id="choose-file"
-                        >
-                            Pilih File CSV
-                        </button>
+                    <div class="table-card">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="col-index">No.</th>
+                                    <th>Ulasan</th>
+                                    <th class="col-emotion">Emosi</th>
+                                    <th class="col-score">Skor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t, e, s in tabel %}
+                                <tr>
+                                    <td class="col-index tabular">{{ loop.index }}</td>
+                                    <td class="col-review">{{ t }}</td>
+                                    <td class="col-emotion">
+                                        <span class="emotion-marker emotion-{{ e|css }}">
+                                            <span class="marker-emoji" aria-hidden="true">{{ emoji_map.get(e, '💬') }}</span>
+                                            {{ arti.get(e, e) }}
+                                        </span>
+                                    </td>
+                                    <td class="col-score tabular">{{ (s*100)|koma(1) }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
-
-                </form>
-
-                {% if galat and tab=='csv' %}
-                    <p class="error" role="alert">{{ galat }}</p>
+                </section>
                 {% endif %}
 
-            </section>
+                <section class="section-block anchor-section" id="riwayat" aria-label="Riwayat prediksi">
+                    <div class="section-header">
+                        <div>
+                            <h2>Riwayat Prediksi</h2>
+                            <p>Disimpan lokal di browser untuk sesi ini (bukan penyimpanan permanen server)</p>
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="clear-history">Hapus Riwayat</button>
+                    </div>
 
-        </div>
+                    <div class="surface-panel">
+                        <div class="history-toolbar">
+                            <input type="search" id="history-search" class="history-search" placeholder="Cari teks ulasan di riwayat...">
+                            <div class="history-filters" role="group" aria-label="Filter emosi riwayat">
+                                <button type="button" class="filter-chip is-active" data-filter="all">Semua</button>
+                                <button type="button" class="filter-chip" data-filter="Senang/Suka">😊 Senang</button>
+                                <button type="button" class="filter-chip" data-filter="Marah">😠 Marah</button>
+                                <button type="button" class="filter-chip" data-filter="Sedih/Takut">😞 Kecewa</button>
+                            </div>
+                        </div>
 
-        {% if tabel %}
+                        <div id="history-list" class="history-list"></div>
+                    </div>
+                </section>
 
-        <section class="card section-card">
+                <section
+                    class="section-block anchor-section"
+                    id="grafik"
+                    aria-label="Grafik distribusi emosi"
+                    data-csv-total="{{ total_csv }}"
+                    data-csv-pos="{{ ns.pos }}"
+                    data-csv-mrh="{{ ns.mrh }}"
+                    data-csv-neg="{{ ns.neg }}"
+                    data-has-text="{{ '1' if tunggal else '0' }}"
+                    data-text-pos="{{ prob_ns.pos }}"
+                    data-text-mrh="{{ prob_ns.mrh }}"
+                    data-text-neg="{{ prob_ns.neg }}"
+                >
+                    <div class="section-header">
+                        <div>
+                            <h2>Grafik Distribusi Emosi</h2>
+                            <p id="chart-source-caption">
+                                {% if total_csv > 0 %}
+                                    Sumber: Batch CSV ({{ nama_berkas }})
+                                {% elif tunggal %}
+                                    Sumber: Prediksi Teks (probabilitas %)
+                                {% else %}
+                                    Menunggu hasil Prediksi Teks atau Prediksi CSV
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
 
-            <div class="section-heading">
+                    <div class="charts-grid">
+                        <div class="surface-panel hover-card chart-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Grafik Lingkaran Proporsi</h3>
+                                    <p id="donut-subtitle">Komposisi 3 kategori emosi</p>
+                                </div>
+                            </div>
 
-                <div>
-                    <h2>Hasil Prediksi CSV</h2>
-                    <p>Ringkasan klasifikasi untuk file {{ nama_berkas }}</p>
-                </div>
+                            <div class="donut-wrap" id="emotion-donut">
+                                <svg class="donut-svg" viewBox="0 0 160 160" role="img" aria-label="Grafik lingkaran distribusi emosi">
+                                    <circle class="donut-track" cx="80" cy="80" r="56" />
+                                    <circle class="donut-seg donut-seg--pos" cx="80" cy="80" r="56" />
+                                    <circle class="donut-seg donut-seg--mrh" cx="80" cy="80" r="56" />
+                                    <circle class="donut-seg donut-seg--neg" cx="80" cy="80" r="56" />
+                                </svg>
+                                <div class="donut-center">
+                                    <strong class="tabular" id="donut-center-val">0</strong>
+                                    <span id="donut-center-label">Data</span>
+                                </div>
+                                <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+                            </div>
+                        </div>
 
-                <a class="btn primary" href="/unduh">
-                    ↓ Unduh Hasil
-                </a>
+                        <div class="surface-panel hover-card chart-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>Grafik Batang Sentimen</h3>
+                                    <p id="bar-subtitle">Perbandingan tiap kategori emosi</p>
+                                </div>
+                            </div>
 
+                            <div class="bar-chart" id="emotion-bars">
+                                <div class="bar-row bar-row--pos" data-key="pos">
+                                    <div class="bar-meta"><span>😊 Senang / Suka</span><strong class="tabular" id="bar-val-pos">0</strong></div>
+                                    <div class="bar-track"><span class="bar-fill" id="bar-fill-pos"></span></div>
+                                </div>
+                                <div class="bar-row bar-row--mrh" data-key="mrh">
+                                    <div class="bar-meta"><span>😠 Marah</span><strong class="tabular" id="bar-val-mrh">0</strong></div>
+                                    <div class="bar-track"><span class="bar-fill" id="bar-fill-mrh"></span></div>
+                                </div>
+                                <div class="bar-row bar-row--neg" data-key="neg">
+                                    <div class="bar-meta"><span>😞 Sedih / Kecewa</span><strong class="tabular" id="bar-val-neg">0</strong></div>
+                                    <div class="bar-track"><span class="bar-fill" id="bar-fill-neg"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section-block anchor-section" id="model" aria-label="Informasi model">
+                    <div class="section-header">
+                        <div>
+                            <h2>Informasi Model</h2>
+                            <p>Konfigurasi dan evaluasi aktual dari <code>model/info.json</code></p>
+                        </div>
+                    </div>
+
+                    <div class="model-table-wrap">
+                        <table class="model-table">
+                            <thead>
+                                <tr>
+                                    <th>Parameter</th>
+                                    <th>Nilai</th>
+                                    <th>Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Algoritma</td>
+                                    <td class="model-val">SVM Linear</td>
+                                    <td>Klasifikasi margin maksimum untuk teks berdimensi tinggi</td>
+                                </tr>
+                                <tr>
+                                    <td>Ekstraksi fitur</td>
+                                    <td class="model-val">TF-IDF</td>
+                                    <td>Pembobotan istilah setelah praproses teks</td>
+                                </tr>
+                                <tr>
+                                    <td>Konfigurasi</td>
+                                    <td class="model-val">{{ info['Konfigurasi'] }}</td>
+                                    <td>Eksperimen terpilih pada artefak model</td>
+                                </tr>
+                                <tr>
+                                    <td>Akurasi pengujian</td>
+                                    <td class="model-val tabular">{{ (info['Akurasi']*100)|koma(1) }}%</td>
+                                    <td>Ketepatan keseluruhan pada data uji</td>
+                                </tr>
+                                <tr>
+                                    <td>Macro F1-score</td>
+                                    <td class="model-val tabular">{{ info['F1 macro']|koma }}</td>
+                                    <td>Rata-rata harmonis lintas kelas emosi</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="model-disclaimer">
+                        Skor keyakinan berasal dari probabilitas terkalibrasi sebagai estimasi tingkat kepastian model, bukan jaminan mutlak pada setiap ulasan.
+                    </p>
+                </section>
             </div>
-
-            <div class="table-wrap">
-
-                <table>
-
-                    <thead>
-                        <tr>
-                            <th>NO.</th>
-                            <th>ULASAN</th>
-                            <th>EMOSI</th>
-                            <th>SKOR</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for t,e,s in tabel %}
-
-                        <tr>
-
-                            <td>{{ loop.index }}</td>
-
-                            <td>{{ t }}</td>
-
-                            <td>
-                                <span class="chip emotion-{{ e|css }}">
-                                    {{ arti.get(e,e) }}
-                                </span>
-                            </td>
-
-                            <td>
-                                {{ (s*100)|koma(1) }}%
-                            </td>
-
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </section>
-
-        {% endif %}
-
-        <section class="card section-card" id="model">
-
-            <div class="section-heading">
-
-                <div>
-                    <h2>Informasi Model</h2>
-                    <p>Performa model machine learning yang digunakan dalam analisis</p>
-                </div>
-
-                <span class="eyebrow">● MODEL DIGUNAKAN</span>
-
-            </div>
-
-            <div class="model-grid">
-
-                <div class="metric">
-                    <small>Algoritma</small>
-                    <b>SVM Linear</b>
-                    <em>TF-IDF · Konfigurasi {{ info['Konfigurasi'] }}</em>
-                </div>
-
-                <div class="metric">
-                    <small>Akurasi Uji</small>
-                    <b>{{ (info['Akurasi']*100)|koma(1) }}%</b>
-                    <em>Hasil evaluasi model</em>
-                </div>
-
-                <div class="metric">
-                    <small>F1-score Macro</small>
-                    <b>{{ info['F1 macro']|koma }}</b>
-                    <em>Rata-rata performa antar kelas</em>
-                </div>
-
-            </div>
-
-            <p class="model-note">
-                Skor keyakinan prediksi berasal dari probabilitas terkalibrasi.
-                Nilai tersebut merupakan perkiraan tingkat keyakinan model,
-                bukan jaminan bahwa prediksi selalu benar.
-            </p>
-
-        </section>
-
-        <footer class="footer">
-            Emosi Ulasan · Aplikasi Analisis Emosi Berbasis Natural Language Processing
-        </footer>
-
+        </main>
     </div>
+</div>
 
-</main>
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
 
-<script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    document.querySelectorAll('.fill[data-width]').forEach(function (element) {
-        element.style.width = element.dataset.width + '%';
-    });
-
-    const tombolHapus = document.getElementById('hapus-ulasan');
-    const kolomUlasan = document.getElementById('u');
-    const hasilPrediksi = document.querySelector('.result-box');
-
-    if (tombolHapus && kolomUlasan && hasilPrediksi) {
-
-        tombolHapus.addEventListener('click', function () {
-
-            kolomUlasan.value = '';
-
-            hasilPrediksi.innerHTML = `
-                <div class="result-title">
-                    HASIL PREDIKSI
-                </div>
-
-                <div class="result-empty">
-                    Hasil prediksi emosi akan tampil di sini
-                    setelah kamu memasukkan ulasan.
-                </div>
-            `;
-
-            document.querySelectorAll('.error').forEach(function (error) {
-                error.remove();
-            });
-
-            kolomUlasan.focus();
-
-        });
-
-    }
-
-    const fileInput = document.getElementById('berkas');
-    const drop = document.getElementById('drop');
-    const form = document.getElementById('fcsv');
-    const choose = document.getElementById('choose-file');
-
-    if (fileInput && drop && form && choose) {
-
-        choose.addEventListener('click', function () {
-            fileInput.click();
-        });
-
-        fileInput.addEventListener('change', function () {
-
-            if (fileInput.files.length > 0) {
-                form.submit();
-            }
-
-        });
-
-        ['dragenter', 'dragover'].forEach(function (eventName) {
-
-            drop.addEventListener(eventName, function (event) {
-                event.preventDefault();
-                drop.classList.add('tarik');
-            });
-
-        });
-
-        ['dragleave', 'drop'].forEach(function (eventName) {
-
-            drop.addEventListener(eventName, function () {
-                drop.classList.remove('tarik');
-            });
-
-        });
-
-        drop.addEventListener('drop', function (event) {
-
-            event.preventDefault();
-
-            if (event.dataTransfer.files.length > 0) {
-
-                fileInput.files = event.dataTransfer.files;
-
-                if (fileInput.files.length > 0) {
-                    form.submit();
-                }
-
-            }
-
-        });
-
-    }
-
-    const links = document.querySelectorAll('.side-nav a');
-
-    links.forEach(function (link) {
-
-        link.addEventListener('click', function () {
-
-            links.forEach(function (item) {
-                item.removeAttribute('aria-current');
-            });
-
-            link.setAttribute('aria-current', 'true');
-
-        });
-
-    });
-
-});
-
-</script>
-
+<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </body>
 </html>
